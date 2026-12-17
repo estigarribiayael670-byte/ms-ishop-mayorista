@@ -248,6 +248,11 @@ footer a{text-decoration:none}footer a:hover{color:var(--hink)}
 .it b{display:block;font-size:15px}.it small{color:var(--mute)}
 .qty{display:flex;align-items:center;gap:4px;margin-top:6px}
 .qty button{width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.qty .rmit{width:auto;display:inline-flex;align-items:center;gap:5px;margin-left:8px;padding:0 10px;border-color:transparent;background:transparent;color:#e5484d;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.qty .rmit svg{flex:none;width:16px;height:16px}
+.qty .rmit:hover{background:color-mix(in srgb,#e5484d 10%,transparent)}
+.clearcart{background:none;border:0;color:var(--mute);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer;justify-self:center;padding:6px}
+.clearcart.sure{color:#e5484d}
 .df{padding:20px;border-top:1px solid var(--line);display:grid;gap:12px}
 .tot{display:flex;justify-content:space-between;font-family:var(--fh);font-size:22px;font-weight:700}
 .df .btn{width:100%}
@@ -530,6 +535,7 @@ mark{background:linear-gradient(transparent 60%,var(--blue) 60% 92%,transparent 
     <div class="tot"><span>Total</span><span id="total">$ 0</span></div>
     <small id="totCuotas" style="color:var(--mute);text-align:right"></small>
     <a class="btn" id="checkout" href="#" target="_blank" rel="noopener">Finalizar pedido por WhatsApp</a>
+    <button class="clearcart" id="clearCart" hidden>Vaciar carrito</button>
   </div>
 </aside>
 <div class="toast" id="toast"></div>
@@ -1009,9 +1015,10 @@ const renderCart = () => {
   $('count').textContent = cnt || '';
   $('total').textContent = money(t);
   $('totCuotas').textContent = t && n ? 'o ' + n + ' cuotas de ' + money(t/n) : '';
-  $('items').innerHTML = cart.length ? cart.map((i,x) => `<div class="it"><div class="th">${i.img ? `<img src="${esc(blob(i.img))}" alt="" style="width:100%;height:100%;object-fit:contain">` : art(i.k, i.hex)}</div><div><b>${esc(i.n)}</b><small>${esc([i.col,i.cap].filter(Boolean).join(' · '))}</small><div class="qty"><button data-d="-1" data-x="${x}" aria-label="Quitar uno">−</button><span style="min-width:24px;text-align:center">${i.q}</span><button data-d="1" data-x="${x}" aria-label="Sumar uno">+</button></div></div><b>${money(i.p*i.q)}</b></div>`).join('')
+  $('items').innerHTML = cart.length ? cart.map((i,x) => `<div class="it"><div class="th">${i.img ? `<img src="${esc(blob(i.img))}" alt="" style="width:100%;height:100%;object-fit:contain">` : art(i.k, i.hex)}</div><div><b>${esc(i.n)}</b><small>${esc([i.col,i.cap].filter(Boolean).join(' · '))}</small><div class="qty"><button data-d="-1" data-x="${x}" aria-label="Quitar uno">−</button><span style="min-width:24px;text-align:center">${i.q}</span><button data-d="1" data-x="${x}" aria-label="Sumar uno">+</button><button class="rmit" data-rm="${x}" aria-label="Eliminar ${esc(i.n)} del carrito"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>Eliminar</button></div></div><b>${money(i.p*i.q)}</b></div>`).join('')
     : '<div class="empty">Tu carrito está vacío.<br>Sumá algún producto para empezar.</div>';
   const msg = 'Hola MS iSHOP! Quiero hacer este pedido:\n' + (me ? `Cliente: ${me.nombre || ''}${me.negocio ? ' (' + me.negocio + ')' : ''}\n` : '') + cart.map(i => `• ${i.q} x ${i.n}${i.col||i.cap ? ' (' + [i.col,i.cap].filter(Boolean).join(', ') + ')' : ''} — ${money(i.p*i.q)}`).join('\n') + `\nTotal: ${money(t)}`;
+  $('clearCart').hidden = !cart.length;
   $('checkout').href = waLink(msg);
   $('checkout').style.opacity = cart.length ? 1 : .5;
   $('checkout').style.pointerEvents = cart.length ? 'auto' : 'none';
@@ -1067,6 +1074,8 @@ const onCard = e => {
 $('grid').addEventListener('click', onCard);
 $('topList').addEventListener('click', onCard);
 $('items').addEventListener('click', e => {
+  const r = e.target.closest('button[data-rm]');
+  if (r) { const it = cart[+r.dataset.rm]; if (it) { cart.splice(+r.dataset.rm, 1); renderCart(); toast(it.n + ' eliminado del carrito'); } return; }
   const b = e.target.closest('button[data-d]'); if (!b) return;
   const i = cart[+b.dataset.x]; if (!i) return; i.q += +b.dataset.d;
   if (i.q < 1) cart.splice(+b.dataset.x, 1);
@@ -1090,6 +1099,11 @@ $('hq').addEventListener('input', e => { doSearch(e.target.value); if (e.target.
 $('hq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); jump(); e.target.blur(); } });
 $('sort').addEventListener('change', e => { sort = e.target.value; resetPage(); drawGrid(); });
 $('openCart').addEventListener('click', () => open(true));
+$('clearCart').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = '¿Seguro? Tocá de nuevo para vaciar'; setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Vaciar carrito'; }, 3500); return; }
+  b.classList.remove('sure'); b.textContent = 'Vaciar carrito'; cart = []; renderCart(); toast('Carrito vacío');
+});
 $('closeCart').addEventListener('click', () => open(false));
 $('ov').addEventListener('click', () => open(false));
 addEventListener('keydown', e => { if (e.key === 'Escape') { open(false); closeDD(); } });
