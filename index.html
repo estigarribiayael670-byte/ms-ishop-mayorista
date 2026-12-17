@@ -936,7 +936,7 @@ const shareSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" st
 const minP = p => { const ps = (p.variants || []).map(v => +v.p || 0).filter(Boolean); return ps.length ? Math.min(...ps) : 0; };
 const card = (p, rank) => {
   const s = S(p), cols = p.colors || [], vars = p.variants || [], col = cols[s.c], price = priceOf(p), out = p.stock === false, n = cuotas();
-  const sub = p.desc || (vars.length === 1 ? vars[0].l : '');
+  const sub = p.desc || '';
   const gst = C().guest, showStk = !canSee() && gst.mode === 'consult' && (gst.inStock || out);
   const tag = rank ? `<span class="rank">#${rank}</span>` : out ? '<span class="badge k">Sin stock</span>' : p.badge ? `<span class="badge${p.badge === 'Oferta' ? ' k' : ''}">${esc(p.badge)}</span>` : '';
   return `<article class="card${out ? ' out' : ''}" data-id="${esc(p.id)}"${rank ? '' : ` id="p-${esc(p.id)}"`}>
@@ -946,7 +946,7 @@ const card = (p, rank) => {
       ${sub ? `<p class="desc">${esc(sub)}</p>` : ''}
       ${cols.length > 1 ? `<div class="dots">${cols.map((c,i) => `<button class="dot" data-c="${i}" style="background:${hexOk(c.h)}" aria-label="${esc(c.n)}" title="${esc(c.n)}" aria-pressed="${i===s.c}"></button>`).join('')}</div>` : ''}
       ${col && cols.length > 1 ? `<small style="color:var(--mute);margin-top:-4px">${esc(col.n)}</small>` : ''}
-      ${vars.length > 1 ? `<div class="caps">${vars.map((v,i) => `<button class="cap" data-v="${i}" aria-pressed="${i===s.v}">${esc(v.l)}</button>`).join('')}</div>` : ''}
+      ${vars.length > 1 || (vars.length === 1 && vars[0].l) ? `<div class="caps">${vars.map((v,i) => `<button class="cap" data-v="${i}" aria-pressed="${i===s.v}">${esc(v.l)}</button>`).join('')}</div>` : ''}
       ${showStk ? `<div class="stk${out ? ' no' : ''}"><i></i>${esc(out ? gst.outStock : gst.inStock)}</div>` : ''}
       ${canSee() ? `<div class="price">${money(price)}<small>precio mayorista</small></div>${n ? `<div class="cuo">${n} cuotas de <b>${money(price / n)}</b></div>` : ''}
       <button class="btn add"${out ? ' disabled' : ''}>${out ? 'Sin stock' : 'Agregar al carrito'}</button>`
