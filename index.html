@@ -411,6 +411,14 @@ footer a{text-decoration:none}footer a:hover{color:var(--hink)}
 .rows{display:grid;gap:8px}
 .vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px}
 .crow{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:8px}
+.crow .cimg{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute);padding-bottom:6px;border-bottom:1px dashed var(--line)}
+.crow .cimg .sb{display:inline-flex;align-items:center}
+.crow .cimg img{width:52px;height:52px;object-fit:contain;border-radius:10px;border:1px solid var(--line);background:#fff}
+.cpon{display:flex;align-items:center;gap:8px;font-weight:700;margin:12px 0 6px}
+.cptab{display:grid;gap:10px;margin-bottom:8px}.cptab small{color:var(--mute)}
+.cpcol{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;align-items:end;padding:10px;border:1px solid var(--line);border-radius:12px}
+.cpcol b{grid-column:1/-1;display:flex;align-items:center;gap:8px}.cpcol b i{width:16px;height:16px;border-radius:50%;border:1px solid var(--line)}
+.cpcol label{display:grid;gap:4px;font-size:13px}
 .crow input[type=color]{width:52px;height:44px;border:1.5px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
 .rm{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px}
 .addrow{margin-top:8px}
@@ -702,7 +710,7 @@ const art = (kind, c = '#2b2f36') => {
 };
 const ICONS = [['iphone','Celular'],['ipad','Tablet'],['mac','Notebook'],['airpods','Auriculares'],['watch','Reloj'],['acc','Accesorio']];
 const catOf = id => CATS.find(c => c.id === id);
-const pic = (p, colorIdx = 0) => p.img ? `<img src="${esc(blob(p.img))}" alt="${esc(p.name)}" loading="lazy">` : art(catOf(p.cat)?.icon || 'acc', p.colors?.[colorIdx]?.h || '#2b2f36');
+const pic = (p, colorIdx = 0) => imgOf(p, colorIdx) ? `<img src="${esc(blob(imgOf(p, colorIdx)))}" alt="${esc(p.name)}" loading="lazy">` : art(catOf(p.cat)?.icon || 'acc', p.colors?.[colorIdx]?.h || '#2b2f36');
 
 // ===== Datos de respaldo (se ven si la base de datos no está disponible) =====
 let CFG = {wa:'5493704587992', cuotas:12, promo:'Envíos a todo el país · Hasta 12 cuotas · Recibimos tu usado en parte de pago', ig:'@msishop', horario:'Lun a sáb · 10 a 20 h'};
@@ -737,7 +745,11 @@ const catLabel = id => { const c = catOf(id), par = c?.parent ? catOf(c.parent) 
 const brandOf = id => id ? C().brands.find(b => b.id === id) : null;
 const catOpts = sel => topCats().map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>` + subsOf(c.id).map(x => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>&nbsp;&nbsp;↳ ${esc(x.name)}</option>`).join('')).join('');
 const S = p => sel[p.id] || (sel[p.id] = {c:0, v:0});
-const priceOf = p => { const v = p.variants || []; return +(v[S(p).v] || v[0] || {}).p || 0; };
+const imgOf = (p, ci = 0) => (p.colors || [])[ci]?.img || p.img || '';
+const vPrice = (p, v, ci) => { const n = (p.colors || [])[ci]?.n, x = v && v.cp && n ? +v.cp[n] || 0 : 0; return x > 0 ? x : +(v || {}).p || 0; };
+const allP = p => (p.variants || []).flatMap(v => [+v.p || 0, ...Object.values(v.cp || {}).map(x => +x || 0)]).filter(Boolean);
+const packP = (vs, f = x => x) => (vs || []).map(v => { const b = f(Math.round(+v.p) || 0), c = {}; for (const k in (v.cp || {})) { const x = Math.round(+v.cp[k]) || 0; if (x > 0) c[k] = f(x); } return Object.keys(c).length ? {p: b, c} : b; });
+const priceOf = p => { const v = p.variants || [], s = S(p); return vPrice(p, v[s.v] || v[0], s.c); };
 
 // ===== Contenido editable (con valores por defecto) =====
 const DEF = {
@@ -1017,7 +1029,7 @@ applyHash(true);
 // ===== Tarjetas de producto =====
 const lockSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 const shareSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>';
-const minP = p => { const ps = (p.variants || []).map(v => +v.p || 0).filter(Boolean); return ps.length ? Math.min(...ps) : 0; };
+const minP = p => { const ps = allP(p); return ps.length ? Math.min(...ps) : 0; };
 const card = (p, rank) => {
   const s = S(p), cols = p.colors || [], vars = p.variants || [], col = cols[s.c], price = priceOf(p), out = p.stock === false, n = cuotas();
   const sub = p.desc || '';
@@ -1154,7 +1166,7 @@ const drawPM = () => {
   const ask = waLink(`Hola MS iSHOP! Quiero consultar el precio de: ${what}\n${url}`), doubt = waLink(`Hola MS iSHOP! Tengo una consulta sobre: ${what}\n${url}`);
   const tag = out ? '<span class="badge k">Sin stock</span>' : p.badge ? `<span class="badge${p.badge === 'Oferta' ? ' k' : ''}">${esc(p.badge)}</span>` : '';
   $('pmBody').innerHTML = `<article class="card pd${out ? ' out' : ''}" data-id="${esc(p.id)}">
-    <div class="pdpic">${tag}${p.img ? `<button class="pdzoom" data-zoom="1" aria-label="Ver la imagen completa">${expSvg}</button>` : ''}${pic(p, s.c)}</div>
+    <div class="pdpic">${tag}${imgOf(p, s.c) ? `<button class="pdzoom" data-zoom="1" aria-label="Ver la imagen completa">${expSvg}</button>` : ''}${pic(p, s.c)}</div>
     <div class="pdinfo">
       ${br ? `<div class="pdbrand">${esc(br.name)}</div>` : ''}
       <h3 id="pdTitle">${esc(p.name)}</h3><i class="pdline" aria-hidden="true"></i>
@@ -1196,7 +1208,7 @@ const onCard = e => {
   if (!b) { if (!e.target.closest('a') && !cardEl.closest('#pm') && !getSelection().toString()) openPM(cardEl.dataset.id); return; }
   const p = PRODS.find(x => x.id === cardEl.dataset.id); if (!p) return;
   const s = S(p);
-  if (b.dataset.zoom) { if (p.img) openZoom(blob(p.img)); return; }
+  if (b.dataset.zoom) { if (imgOf(p, s.c)) openZoom(blob(imgOf(p, s.c))); return; }
   if (b.dataset.buy) { if (p.stock !== false && canSee()) { addCart(p, s); closePM(); open(true); } return; }
   if (b.dataset.share) shareIt(p.name + ' · MS iSHOP', baseUrl() + '#p-' + encodeURIComponent(p.id));
   else if (b.dataset.c) { s.c = +b.dataset.c; drawGrid(); if (pmId) drawPM(); }
@@ -1207,7 +1219,7 @@ const onCard = e => {
 const addCart = (p, s) => {
   const col = (p.colors || [])[s.c], v = (p.variants || [])[s.v] || {}, key = p.id + '|' + s.c + '|' + s.v;
   const ex = cart.find(i => i.key === key);
-  ex ? ex.q++ : cart.push({key, k: catOf(p.cat)?.icon || 'acc', img: p.img || '', n: p.name, col: col?.n || '', hex: col?.h || '#2b2f36', cap: v.l || '', p: +v.p || 0, q: 1});
+  ex ? ex.q++ : cart.push({key, k: catOf(p.cat)?.icon || 'acc', img: imgOf(p, s.c), n: p.name, col: col?.n || '', hex: col?.h || '#2b2f36', cap: v.l || '', p: vPrice(p, v, s.c), q: 1});
   renderCart();
 };
 $('grid').addEventListener('click', onCard);
@@ -1274,7 +1286,7 @@ async function load() {
   if (c.error || p.error) throw (c.error || p.error);
   CATS = c.data || [];
   const pm = {}; (pr.data || []).forEach(r => pm[r.product_id] = r.prices || []);
-  PRODS = (p.data || []).map(r => ({...r, desc: r.descr || '', variants: (r.variants || []).map((v, i) => ({l: v.l || '', p: pm[r.id]?.[i] ?? ''}))}));
+  PRODS = (p.data || []).map(r => ({...r, desc: r.descr || '', variants: (r.variants || []).map((v, i) => { const e = pm[r.id]?.[i]; return e && typeof e === 'object' ? {l: v.l || '', p: e.p ?? '', cp: e.c || {}} : {l: v.l || '', p: e ?? ''}; })}));
   if (cl.data) CLIENTES = cl.data;
   if (s.data) { const {id, ...rest} = s.data; for (const k in rest) if (rest[k] != null) CFG[k] = rest[k]; }
   live = true; $('liveNote').textContent = ''; refresh();
@@ -1287,7 +1299,7 @@ const api = {
       row = {id, name: body.name, cat: body.cat, badge: body.badge || '', descr: body.desc || '', img: body.img || '', pos: +body.pos || 0, active: body.active !== false, stock: body.stock !== false, variants: (body.variants || []).map(v => ({l: v.l || ''})), colors: body.colors || [], updated_at: new Date().toISOString()};
       if (body.brand || PRODS.some(p => 'brand' in p)) row.brand = body.brand || '';
       const r1 = await sb.from('products').upsert(row); if (r1.error) throw r1.error;
-      const r2 = await sb.from('product_prices').upsert({product_id: id, prices: (body.variants || []).map(v => Math.round(+v.p) || 0)}); if (r2.error) throw r2.error;
+      const r2 = await sb.from('product_prices').upsert({product_id: id, prices: packP(body.variants)}); if (r2.error) throw r2.error;
       return load();
     }
     else if (t === 'categories') { const par = 'parent' in body ? body.parent : catOf(id)?.parent; row = {id, name: body.name, icon: body.icon, pos: +body.pos || 0}; if (par || CATS.some(c => 'parent' in c)) row.parent = par || null; }
@@ -1333,7 +1345,7 @@ const A = {tab: 'prods', draft: null, q: '', msg: '', err: false, busy: false};
 const adminOpen = () => location.hash === '#admin';
 const blank = () => ({id: '', name: '', cat: sortedCats()[0]?.id || '', brand: '', badge: '', desc: '', img: '', pos: (PRODS.length + 1), active: true, stock: true, variants: [{l: '', p: ''}], colors: []});
 const say = (m, err) => { A.msg = m; A.err = !!err; };
-const priceRange = p => { const ps = (p.variants || []).map(v => +v.p || 0); if (!ps.length) return money(0); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? money(a) : money(a) + ' a ' + money(b); };
+const priceRange = p => { const ps = allP(p); if (!ps.length) return money(0); const a = Math.min(...ps), b = Math.max(...ps); return a === b ? money(a) : money(a) + ' a ' + money(b); };
 
 const delBtn = (attr) => `<button class="sb del" ${attr}>Eliminar</button>`;
 
@@ -1420,8 +1432,11 @@ const drawProdForm = () => {
     <div class="rows">${d.variants.map((v,i) => `<div class="vrow"><input data-vl="${i}" placeholder="${i ? 'Ej: 256 GB' : 'Ej: 128 GB (vacío si es única)'}" value="${esc(v.l)}" aria-label="Opción ${i+1}"><input data-vp="${i}" type="number" inputmode="numeric" min="0" placeholder="Precio" value="${esc(v.p)}" aria-label="Precio opción ${i+1}"><button class="rm" data-rmv="${i}" aria-label="Quitar opción"${d.variants.length < 2 ? ' disabled' : ''}>×</button></div>`).join('')}</div>
     <button class="sb addrow" id="f-addv">+ Agregar opción</button>
     <h4>Colores (opcional)</h4>
-    <div class="rows">${d.colors.map((c,i) => `<div class="crow"><input type="color" data-ch="${i}" value="${hexOk(c.h)}" aria-label="Color ${i+1}"><input data-cn="${i}" placeholder="Ej: Negro" value="${esc(c.n)}" aria-label="Nombre del color ${i+1}"><button class="rm" data-rmc="${i}" aria-label="Quitar color">×</button></div>`).join('')}</div>
+    <div class="rows">${d.colors.map((c,i) => `<div class="crow"><input type="color" data-ch="${i}" value="${hexOk(c.h)}" aria-label="Color ${i+1}"><input data-cn="${i}" placeholder="Ej: Negro" value="${esc(c.n)}" aria-label="Nombre del color ${i+1}"><button class="rm" data-rmc="${i}" aria-label="Quitar color">×</button>
+      <div class="cimg">${c.img ? `<img src="${esc(blob(c.img))}" alt="">` : '<span>Sin foto: usa la principal</span>'}<label class="sb" style="cursor:pointer">${c.img ? 'Cambiar foto' : 'Foto de este color'}<input type="file" accept="image/*" data-cimg="${i}" hidden></label>${c.img ? `<button class="sb" data-rmci="${i}">Quitar</button>` : ''}</div></div>`).join('')}</div>
     <button class="sb addrow" id="f-addc">+ Agregar color</button>
+    ${d.colors.length ? `<label class="cpon"><input type="checkbox" id="f-cpon"${d.cpOn ? ' checked' : ''}> Precio distinto según el color</label>
+    ${d.cpOn ? `<div class="cptab"><small>Dejá vacío para usar el precio de la opción. Ej: el Bordo más caro que el Negro.</small>${d.colors.map((c,j) => `<div class="cpcol"><b><i style="background:${hexOk(c.h)}"></i>${esc(c.n || 'Color ' + (j + 1))}</b>${d.variants.map((v,i) => `<label>${esc(v.l || 'Precio')}<input type="number" inputmode="numeric" min="0" data-cpv="${i}" data-cpc="${j}" placeholder="${esc(v.p || 'igual')}" value="${esc((v.cc || [])[j] || '')}"></label>`).join('')}</div>`).join('')}</div>` : ''}` : ''}
     <div class="checks">
       <label><input type="checkbox" id="f-active"${d.active ? ' checked' : ''}> Visible en la tienda</label>
       <label><input type="checkbox" id="f-stock"${d.stock ? ' checked' : ''}> Hay stock</label>
@@ -1660,12 +1675,16 @@ const route = () => {
 };
 addEventListener('hashchange', route);
 
+const toDraft = p => { const cols = JSON.parse(JSON.stringify(p.colors || [])), vs = p.variants?.length ? p.variants : [{l:'',p:''}];
+  const variants = vs.map(v => ({l: v.l || '', p: v.p ?? '', cc: cols.map(c => v.cp?.[c.n] || '')}));
+  return {variants, colors: cols, cpOn: variants.some(v => v.cc.some(Boolean))}; };
 const readForm = () => {
   const d = A.draft; if (!d || !$('f-name')) return;
   d.name = $('f-name').value; d.cat = $('f-cat').value; d.brand = $('f-brand').value; d.badge = $('f-badge').value; d.desc = $('f-desc').value; d.pos = $('f-pos').value;
   d.active = $('f-active').checked; d.stock = $('f-stock').checked;
-  d.variants = d.variants.map((v,i) => ({l: document.querySelector(`[data-vl="${i}"]`).value, p: document.querySelector(`[data-vp="${i}"]`).value}));
-  d.colors = d.colors.map((c,i) => ({h: document.querySelector(`[data-ch="${i}"]`).value, n: document.querySelector(`[data-cn="${i}"]`).value}));
+  d.variants = d.variants.map((v,i) => ({l: document.querySelector(`[data-vl="${i}"]`).value, p: document.querySelector(`[data-vp="${i}"]`).value, cc: d.colors.map((c,j) => { const el = document.querySelector(`[data-cpv="${i}"][data-cpc="${j}"]`); return el ? el.value : (v.cc || [])[j] || ''; })}));
+  d.colors = d.colors.map((c,i) => ({...c, h: document.querySelector(`[data-ch="${i}"]`).value, n: document.querySelector(`[data-cn="${i}"]`).value}));
+  if ($('f-cpon')) d.cpOn = $('f-cpon').checked;
 };
 
 // logos: saca el fondo claro (blanco o gris) y recorta los bordes vacíos
@@ -1777,6 +1796,14 @@ $('aBody').addEventListener('change', async e => {
     say(ok === files.length ? 'Fotos listas. Escribí un texto si querés y tocá “Guardar entregas”.' : `Se subieron ${ok} de ${files.length} fotos. Revisá que sean imágenes.`, ok !== files.length);
     return drawAdmin();
   }
+  if (t.id === 'f-cpon' && A.draft) { readForm(); return drawAdmin(); }
+  if (t.dataset.cimg && t.files[0] && A.draft) {
+    if (!assets) { say('Solo el dueño puede subir fotos.', true); return drawAdmin(); }
+    const i = +t.dataset.cimg; readForm(); say('Subiendo foto del color…'); drawAdmin();
+    try { const b = await shrink(t.files[0]); A.draft.colors[i].img = await assets.upload(b); say('Foto del color lista. No te olvides de guardar el producto.'); }
+    catch (err) { say(err?.message || 'No se pudo subir la foto.', true); }
+    return drawAdmin();
+  }
   if (t.id === 'f-file' && t.files[0]) {
     if (!assets) { say('Solo el dueño puede subir fotos.', true); return drawAdmin(); }
     readForm(); say('Subiendo foto…'); drawAdmin();
@@ -1819,7 +1846,7 @@ $('aBody').addEventListener('click', async e => {
     const list = PRODS.filter(p => inCat(p, catSel));
     if (!list.length) { say('No hay productos en esa categoría.', true); return drawAdmin(); }
     if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = `¿Confirmar ${pct > 0 ? '+' : ''}${pct}% en ${list.length} producto(s)?`; setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.textContent = 'Aplicar'; } }, 4000); return; }
-    const rows = list.map(p => ({product_id: p.id, prices: (p.variants || []).map(v => Math.max(0, Math.round((+v.p || 0) * (1 + pct / 100) / rnd) * rnd))}));
+    const rows = list.map(p => ({product_id: p.id, prices: packP(p.variants, x => Math.max(0, Math.round(x * (1 + pct / 100) / rnd) * rnd))}));
     return write(async () => { const {error} = await sb.from('product_prices').upsert(rows); if (error) throw error; await load(); A.bulk = false; A.bkPct = ''; }, `Listo: se ajustaron ${list.length} producto(s) un ${pct}%.`);
   }
   // banners
@@ -1908,27 +1935,29 @@ $('aBody').addEventListener('click', async e => {
     const p = PRODS.find(x => x.id === row.dataset.id); if (!p) return;
     const body = {...p}; delete body.id;
     const act = b.dataset.act;
-    if (act === 'dup') { A.draft = JSON.parse(JSON.stringify({...blank(), ...p, id: '', name: p.name + ' (copia)', variants: p.variants?.length ? p.variants : [{l:'',p:''}], colors: p.colors || []})); say('Copia lista: cambiá lo que necesites y guardá.'); return drawAdmin(); }
-    if (act === 'edit') { A.draft = JSON.parse(JSON.stringify({...blank(), ...p, variants: p.variants?.length ? p.variants : [{l:'',p:''}], colors: p.colors || []})); A.msg = ''; return drawAdmin(); }
+    if (act === 'dup') { A.draft = JSON.parse(JSON.stringify({...blank(), ...p, id: '', name: p.name + ' (copia)', ...toDraft(p)})); say('Copia lista: cambiá lo que necesites y guardá.'); return drawAdmin(); }
+    if (act === 'edit') { A.draft = JSON.parse(JSON.stringify({...blank(), ...p, ...toDraft(p)})); A.msg = ''; return drawAdmin(); }
     if (act === 'vis') return write(() => api.set('products', p.id, {...body, active: p.active === false}), p.active === false ? 'Producto visible.' : 'Producto oculto.');
     if (act === 'stk') return write(() => api.set('products', p.id, {...body, stock: p.stock === false}), 'Stock actualizado.');
     if (act === 'del') return confirmDel(b, () => write(async () => { await api.del('products', p.id); if (p.img && assets && !PRODS.some(x => x.id !== p.id && x.img === p.img)) assets.delete(p.img).catch(() => {}); }, 'Producto eliminado.'));
   }
   if (A.draft) {
-    if (b.id === 'f-addv') { readForm(); A.draft.variants.push({l:'',p:''}); return drawAdmin(); }
-    if (b.id === 'f-addc') { readForm(); A.draft.colors.push({h:'#2b2f36',n:''}); return drawAdmin(); }
+    if (b.id === 'f-addv') { readForm(); A.draft.variants.push({l:'',p:'',cc: A.draft.colors.map(() => '')}); return drawAdmin(); }
+    if (b.id === 'f-addc') { readForm(); A.draft.colors.push({h:'#2b2f36',n:''}); A.draft.variants.forEach(v => (v.cc = v.cc || []).push('')); return drawAdmin(); }
     if (b.dataset.rmv) { readForm(); A.draft.variants.splice(+b.dataset.rmv, 1); return drawAdmin(); }
-    if (b.dataset.rmc) { readForm(); A.draft.colors.splice(+b.dataset.rmc, 1); return drawAdmin(); }
+    if (b.dataset.rmc) { readForm(); A.draft.colors.splice(+b.dataset.rmc, 1); A.draft.variants.forEach(v => (v.cc || []).splice(+b.dataset.rmc, 1)); return drawAdmin(); }
+    if (b.dataset.rmci) { readForm(); delete A.draft.colors[+b.dataset.rmci].img; return drawAdmin(); }
     if (b.id === 'f-noimg') { readForm(); A.draft.img = ''; return drawAdmin(); }
     if (b.id === 'f-cancel') { A.draft = null; A.msg = ''; return drawAdmin(); }
     if (b.id === 'f-save') {
       readForm(); const d = A.draft;
-      const variants = d.variants.map(v => ({l: v.l.trim(), p: Math.round(+v.p)})).filter(v => v.p > 0);
+      const okC = d.colors.map(c => c.n.trim());
+      const variants = d.variants.map(v => { const cp = {}; if (d.cpOn) okC.forEach((n, j) => { const x = Math.round(+(v.cc || [])[j]); if (n && x > 0) cp[n] = x; }); return {l: v.l.trim(), p: Math.round(+v.p), cp}; }).filter(v => v.p > 0);
       if (!d.name.trim()) { say('Poné un nombre al producto.', true); return drawAdmin(); }
       if (!variants.length) { say('Poné al menos un precio mayor a 0.', true); return drawAdmin(); }
       if (!d.cat) { say('Primero creá una categoría.', true); return drawAdmin(); }
       const id = d.id || api.newId();
-      const body = {name: d.name.trim(), cat: d.cat, brand: d.brand || '', badge: d.badge, desc: d.desc.trim(), img: d.img || '', pos: +d.pos || 0, active: d.active, stock: d.stock, variants, colors: d.colors.filter(c => c.n.trim()).map(c => ({n: c.n.trim(), h: hexOk(c.h)})), updated: Date.now()};
+      const body = {name: d.name.trim(), cat: d.cat, brand: d.brand || '', badge: d.badge, desc: d.desc.trim(), img: d.img || '', pos: +d.pos || 0, active: d.active, stock: d.stock, variants, colors: d.colors.filter(c => c.n.trim()).map(c => ({n: c.n.trim(), h: hexOk(c.h), ...(c.img ? {img: c.img} : {})})), updated: Date.now()};
       A.busy = true; drawAdmin();
       try { await api.set('products', id, body); A.draft = null; say('Producto guardado. Ya se ve en la tienda.'); }
       catch (err) { say(needSql(err) ? SQLMSG : err?.code === 'quota_exceeded' ? 'Se llenó el espacio de la base de datos.' : 'No se pudo guardar. Probá de nuevo.', true); }
