@@ -648,7 +648,14 @@ const sortedCats = () => [...CATS].sort((a,b) => (a.pos ?? 99) - (b.pos ?? 99));
 const visible = () => PRODS.filter(p => p.active !== false);
 const topCats = () => sortedCats().filter(c => !c.parent || !catOf(c.parent));
 const subsOf = id => sortedCats().filter(c => c.parent === id && c.id !== id);
-const inCat = (p, k) => k === 'all' || p.cat === k || catOf(p.cat)?.parent === k;
+// una subcategoría también muestra los productos de su categoría principal cuyo nombre o marca coincide (ej: "Samsung A07" en Samsung)
+const words = t => ' ' + norm(t).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+const nameHit = (p, k) => { const w = words(k.name).trim(); return !!w && words([brandOf(p.brand)?.name || '', p.name].join(' ')).includes(' ' + w + ' '); };
+const inCat = (p, k) => {
+  if (k === 'all' || p.cat === k || catOf(p.cat)?.parent === k) return true;
+  const kc = catOf(k);
+  return !!(kc?.parent && p.cat === kc.parent && nameHit(p, kc));
+};
 const catLabel = id => { const c = catOf(id), par = c?.parent ? catOf(c.parent) : null; return c ? (par ? par.name + ' › ' : '') + c.name : 'Sin categoría'; };
 const brandOf = id => id ? C().brands.find(b => b.id === id) : null;
 const catOpts = sel => topCats().map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>` + subsOf(c.id).map(x => `<option value="${esc(x.id)}"${x.id === sel ? ' selected' : ''}>&nbsp;&nbsp;↳ ${esc(x.name)}</option>`).join('')).join('');
